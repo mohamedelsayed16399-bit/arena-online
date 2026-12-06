@@ -10,7 +10,7 @@
   const $ = (id) => document.getElementById(id);
   const screens = ['missions', 'shop', 'loading', 'profile', 'home', 'lobby', 'game', 'results', 'leaderboard', 'friends', 'how', 'rooms', 'stats'];
 
-  let db = null, auth = null, uid = null;
+  let db = null, auth = null, uid = null, authPromise = null;
   let profile = null;       // {name, avatar}
   let roomCode = null, roomListeners = [];
   let isHost = false, roomSeed = 1;
@@ -40,20 +40,50 @@
     auth = firebase.auth();
     db = firebase.database();
 
-    auth.signInAnonymously().catch((e) => {
-      $('screen-loading').querySelector('.loading-text').textContent = 'فشل الاتصال: ' + (e.code || e.message);
-    });
-
-    auth.onAuthStateChanged((user) => {
-      if (!user) return;
-      uid = user.uid;
-      setupPresence();
-      profile = loadProfile();
-      if (profile) enterHome();
-      else { buildAvatarPicker(); show('profile'); }
-    });
+    // تسجيل دخول كسول: مفيش إنشاء حساب مجهول عند التحميل —
+    // الدخول بيحصل عند أول فعل أونلاين (ensureAuth)
+    profile = loadProfile();
+    if (profile) enterHome();
+    else { buildAvatarPicker(); show('profile'); }
 
     bindUi();
+  }
+
+  function onSignedIn() {
+    setupPresence();
+    if (profile) {
+      registerUser();
+      $('me-code').textContent = friendCode();
+      $('me-code-2').textContent = friendCode();
+    }
+    wireOnlineCount();
+  }
+
+  // يضمن وجود مستخدم (جلسة محفوظة أو دخول مجهول جديد) — يُستدعى عند أول فعل أونلاين فقط
+  function ensureAuth() {
+    if (uid) return Promise.resolve(uid);
+    if (!authPromise) {
+      authPromise = new Promise((resolve, reject) => {
+        const unsub = auth.onAuthStateChanged((user) => {
+          unsub();
+          if (user) { uid = user.uid; onSignedIn(); resolve(uid); }
+          else {
+            auth.signInAnonymously()
+              .then((cred) => { uid = cred.user.uid; onSignedIn(); resolve(uid); })
+              .catch((e) => { authPromise = null; reject(e); });
+          }
+        }, (e) => { authPromise = null; reject(e); });
+      });
+    }
+    return authPromise;
+  }
+
+  function wireOnlineCount() {
+    if (onlineWired) return;
+    onlineWired = true;
+    db.ref('presence').orderByChild('online').equalTo(true).limitToLast(200).on('value', (s) => {
+      $('online-count').textContent = '🟢 ' + s.numChildren() + ' لاعب متصل دلوقتي';
+    }, () => { $('online-count').textContent = ''; });
   }
 
   function loadProfile() {
@@ -78,7 +108,7 @@
   }
 
   function friendCode() {
-    return uid.replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toUpperCase();
+    return uid ? uid.replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toUpperCase() : '—';
   }
 
   const CLASS_INFO = [
@@ -234,7 +264,7 @@
     $('btn-friends').onclick = () => { showFriends(); };
     $('btn-how').onclick = () => show('how');
     $('btn-sound').onclick = toggleSound;
-    $('btn-copy-code').onclick = () => copyText(friendCode(), 'اتنسخ كودك');
+    $('btn-copy-code').onclick = () => { if (!uid) { ensureAuth().then(() => copyText(friendCode(), 'اتنسخ كودك')).catch(() => toast('فشل الاتصال بالسيرفر — جرب تاني')); } else copyText(friendCode(), 'اتنسخ كودك'); };
     $('btn-copy-room').onclick = () => copyText(roomCode, 'اتنسخ كود الغرفة');
 
     // اللوبي
@@ -325,6 +355,7 @@
   }
 
   function registerUser() {
+    if (!uid || !profile) return;
     db.ref('users/' + uid).set({
       name: profile.name, avatar: profile.avatar, code: friendCode(),
       lastOnline: firebase.database.ServerValue.TIMESTAMP,
@@ -339,13 +370,8 @@
     $('me-code').textContent = friendCode();
     $('me-code-2').textContent = friendCode();
     show('home');
-    // عداد المتصلين (مباشر)
-    if (!onlineWired) {
-      onlineWired = true;
-      db.ref('presence').orderByChild('online').equalTo(true).limitToLast(200).on('value', (s) => {
-        $('online-count').textContent = '🟢 ' + s.numChildren() + ' لاعب متصل دلوقتي';
-      }, () => { $('online-count').textContent = ''; });
-    }
+    // عداد المتصلين (مباشر) — بيبدأ بعد تسجيل الدخول بس
+    if (uid) wireOnlineCount();
   }
   let onlineWired = false;
 
@@ -357,6 +383,8 @@
   }
 
   function quickPlay() {
+    toast('بوصل بالسيرفر… ⚡', 1500);
+    ensureAuth().then(() => {
     toast('بدور على غرفة… ⚡', 1500);
     (async () => {
       for (let i = 1; i <= 6; i++) {
@@ -378,12 +406,16 @@
       }
       toast('كل الغرف مليانة — اعمل غرفة خاصة');
     })().catch(() => toast('حصل خطأ، جرب تاني'));
+    }).catch(() => toast('فشل الاتصال بالسيرفر — جرب تاني'));
   }
 
-  function createRoom() { createRoomWithCode(makeCode()); }
+  function createRoom() {
+    ensureAuth().then(() => createRoomWithCode(makeCode())).catch(() => toast('فشل الاتصال بالسيرفر — جرب تاني'));
+  }
 
   async function createRoomWithCode(code) {
     try {
+      await ensureAuth();
       roomCode = code;
       roomSeed = Math.floor(Math.random() * 1e9);
       await db.ref('rooms/' + code + '/meta').set({
@@ -397,6 +429,7 @@
 
   async function joinRoom(code) {
     try {
+      await ensureAuth();
       const meta = (await db.ref('rooms/' + code + '/meta').once('value')).val();
       if (!meta) { toast('مفيش غرفة بالكود ده'); return; }
       if (meta.state === 'playing') {
@@ -812,6 +845,7 @@
     const list = $('rooms-list');
     list.innerHTML = '<p class="subtitle">بجيب الغرف…</p>';
     try {
+      await ensureAuth();
       const rows = [];
       for (let i = 1; i <= 6; i++) {
         const code = 'PUB' + i;
@@ -888,6 +922,7 @@
     renderAch();
     const c = $('stats-card');
     c.innerHTML = '<p class="subtitle">بجيب البيانات…</p>';
+    ensureAuth().then(() => {
     db.ref('leaderboard').once('value', (s) => {
       const rows = [];
       s.forEach((x) => { const v = x.val(); v.uid = x.key; v.points = (v.wins || 0) * 5 + (v.kills || 0) * 2 - (v.deaths || 0); rows.push(v); });
@@ -906,6 +941,7 @@
           <div><span>🌊</span><b>${num((function () { try { return localStorage.getItem('arena_bestwave') || 0; } catch (e) { return 0; } })())}</b><small>أفضل موجة</small></div>
         </div>` + (i < 0 ? '<p class="subtitle">العب جولة مع لاعب تاني عشان تظهر في الترتيب</p>' : '');
     }, () => { c.innerHTML = '<p class="subtitle">مقدرتش أجيب البيانات</p>'; });
+    }).catch(() => { c.innerHTML = '<p class="subtitle">مقدرتش أجيب البيانات</p>'; });
   }
 
   function showLeaderboard(mode) {
@@ -917,6 +953,7 @@
     $('tab-rush').classList.toggle('active', mode === 'bestRush');
     const list = $('leaderboard-list');
     list.innerHTML = '<p class="subtitle">بجيب البيانات…</p>';
+    ensureAuth().then(() => {
     db.ref('leaderboard').once('value', (s) => {
       const rows = [];
       s.forEach((c) => {
@@ -943,6 +980,7 @@
         list.appendChild(d);
       });
     });
+    }).catch(() => { list.innerHTML = '<p class="subtitle">مقدرتش أجيب البيانات — جرب تاني</p>'; });
   }
 
   // ============ الأصدقاء ============
@@ -951,6 +989,7 @@
     show('friends');
     const list = $('friends-list');
     list.innerHTML = '<p class="subtitle">بجيب الأصدقاء…</p>';
+    ensureAuth().then(() => {
     if (friendsListener) friendsListener.off();
     friendsListener = db.ref('friends/' + uid);
     friendsListener.on('value', (s) => {
@@ -980,12 +1019,14 @@
         });
       });
     });
+    }).catch(() => { list.innerHTML = '<p class="subtitle">مقدرتش أجيب الأصدقاء — جرب تاني</p>'; });
   }
 
   function addFriend() {
     const code = $('input-friend-code').value.trim().toUpperCase();
     if (code.length < 5) { toast('اكتب الكود كامل'); return; }
     if (code === friendCode()) { toast('ده كودك انت 😄'); return; }
+    ensureAuth().then(() => {
     db.ref('codes/' + code).once('value', (s) => {
       const fid = s.val();
       if (!fid) { toast('الكود ده مش موجود'); return; }
@@ -1000,6 +1041,7 @@
         }).catch(() => toast('حصل خطأ'));
       });
     });
+    }).catch(() => toast('فشل الاتصال بالسيرفر — جرب تاني'));
   }
   // نافذة "الجديد" مرة واحدة بعد التحديث
   setTimeout(() => {
