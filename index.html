@@ -237,17 +237,30 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js?v=8"></script>
-<script src="game.js?v=89"></script>
-<script src="app.js?v=40"></script>
+<script>
+/* muse-fix: safe storage wrapper — falls back to memory when localStorage is blocked */
+window.museLS=(function(){var mem={},ls=null;try{ls=window.localStorage;ls.setItem('__muse_t','1');ls.removeItem('__muse_t');}catch(e){ls=null;}
+function keys(){try{return ls?Object.keys(ls):Object.keys(mem);}catch(e){return Object.keys(mem);}}
+return{
+ getItem:function(k){try{var v=ls?ls.getItem(k):null;return v!==null&&v!==undefined?v:(k in mem?mem[k]:null);}catch(e){return k in mem?mem[k]:null;}},
+ setItem:function(k,v){mem[k]=String(v);try{if(ls)ls.setItem(k,v);}catch(e){}},
+ removeItem:function(k){delete mem[k];try{if(ls)ls.removeItem(k);}catch(e){}},
+ key:function(i){var ks=keys();return i<ks.length?ks[i]:null;},
+ get length(){return keys().length;}
+};})();
+</script>
+<script src="game.js?v=90"></script>
+<script src="app.js?v=41"></script>
 
 <!-- muse-fix: localStorage export/import -->
 <div style="margin:12px;text-align:center">
- <button onclick="museExportLS()">تصدير البيانات</button>
- <label style="cursor:pointer">استيراد <input type="file" accept=".json" style="display:none" onchange="museImportLS(this)"></label>
+ <button onclick="museExportLS()" style="min-height:44px;padding:10px 18px">تصدير البيانات</button>
+ <label style="cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:10px 18px">استيراد <input type="file" accept=".json" style="display:none" onchange="museImportLS(this)"></label>
 </div>
 <script>
-function museExportLS(){var d={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);d[k]=localStorage.getItem(k);}var b=new Blob([JSON.stringify(d)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='backup.json';a.click();}
-function museImportLS(inp){var f=inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);Object.keys(d).forEach(function(k){localStorage.setItem(k,d[k]);});location.reload();}catch(e){alert('ملف غير صالح');}};r.readAsText(f);}
+function museToast(m){var t=document.getElementById('toast');if(!t)return;t.textContent=m;t.classList.add('show');clearTimeout(t._mh);t._mh=setTimeout(function(){t.classList.remove('show')},2500);}
+function museExportLS(){var d={};for(var i=0;i<museLS.length;i++){var k=museLS.key(i);d[k]=museLS.getItem(k);}var b=new Blob([JSON.stringify(d)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='backup.json';a.click();}
+function museImportLS(inp){var f=inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!d||typeof d!=='object'||Array.isArray(d))throw 0;Object.keys(d).forEach(function(k){museLS.setItem(k,d[k]);});location.reload();}catch(e){museToast('ملف غير صالح');}};r.readAsText(f);}
 </script>
 
 <script>

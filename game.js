@@ -11,7 +11,7 @@
   const FIRE_COOLDOWN = 330;      // مللي ثانية
   const MAX_HP = 100;
   const CLASSES = { fighter: { n: 'مقاتل', fr: 0.88, spd: 1, dmg: 1, dash: 1, gren: 1 }, tank: { n: 'حارس', fr: 1, spd: 0.93, dmg: 0.7, dash: 1.2, gren: 1 }, ghost: { n: 'شبح', fr: 1, spd: 1.12, dmg: 1.1, dash: 0.55, gren: 1.2 }, bomber: { n: 'مفجّر', fr: 1.05, spd: 1, dmg: 1, dash: 1, gren: 0.5 } };
-  const CL = () => CLASSES[localStorage.getItem('arena_class')] || CLASSES.fighter;
+  const CL = () => CLASSES[museLS.getItem('arena_class')] || CLASSES.fighter;
   const RESPAWN_SEC = 3;
   const NET_HZ = 90;              // كل كام مللي ثانية نبعت الموقع
 
@@ -352,8 +352,8 @@
       }).catch(() => {});
     },
 
-    coin(n) { if (this.mod === 'loot' && this.bots.length) n *= 2; try { localStorage.setItem('arena_coins', String((+localStorage.getItem('arena_coins') || 0) + n)); } catch (err) { /* ignore */ } },
-    bulletColor() { try { return (window.ARENA_SKINS || {})[localStorage.getItem('arena_skin') || 'gold'] || '#ffd32a'; } catch (err) { return '#ffd32a'; } },
+    coin(n) { if (this.mod === 'loot' && this.bots.length) n *= 2; try { museLS.setItem('arena_coins', String((+museLS.getItem('arena_coins') || 0) + n)); } catch (err) { /* ignore */ } },
+    bulletColor() { try { return (window.ARENA_SKINS || {})[museLS.getItem('arena_skin') || 'gold'] || '#ffd32a'; } catch (err) { return '#ffd32a'; } },
     nDrone() { return (this.up.drone || 0) + (performance.now() < (this.droneTmpUntil || 0) ? 2 : 0); },
     ach(type, val) { if (type === 'kill') { const cn = performance.now(); this.combo = (this._comboAt && cn - this._comboAt < 4000) ? (this.combo || 0) + 1 : 1; this._comboAt = cn; if (this.combo >= 2) { const cx = this.combo; this.modBanner = { text: (cx === 2 ? '✌️ ثنائية!' : cx === 3 ? '🔥 ثلاثية! +٢ عملة' : cx === 4 ? '💥 رباعية! +٣ عملة' : '☠️ مجزرة ×' + cx + '! +٥ عملة'), until: cn + 1800 }; if (cx >= 3) this.coin(cx === 3 ? 2 : cx === 4 ? 3 : 5); this.ult = Math.min(100, (this.ult || 0) + 5 * cx); try { Sfx.horn(); } catch (e2) { /* ignore */ } } this.coin(1); this.ult = Math.min(100, (this.ult || 0) + 20); } else if (type === 'wave') this.ult = Math.min(100, (this.ult || 0) + 30); if (type === 'kill') { /* coin above */ } else if (type === 'wave') this.coin(5); try { if (window.ArenaAch) window.ArenaAch.hit(type, val); } catch (err) { /* ignore */ } },
 
@@ -401,7 +401,7 @@
     useSkill() {
       const now = performance.now();
       if (!this.myAlive || !this.running || now < (this.skillCd || 0)) return;
-      const k = localStorage.getItem('arena_class') || 'fighter';
+      const k = museLS.getItem('arena_class') || 'fighter';
       this.skillCd = now + 20000;
       if (k === 'tank') { this.shieldUntil = now + 4000; this.onFeed('🛡️ جدار الحارس: درع 4 ثواني'); this.burst(this.myX, this.myY, '#4dabf7', 24, 240); }
       else if (k === 'ghost') { this.protectedUntil = now + 3000; this.onFeed('👻 تخفّي: مفيش ضرر 3 ثواني'); this.burst(this.myX, this.myY, '#b197fc', 24, 240); }
@@ -509,7 +509,7 @@
 
     spawnWave(nowB) {
       const wv = this.bossRush ? [1, 10, 15, 20, 25, 30, 35, 40, 45, 50][(this.wave - 1) % 10] : this.wave, sc = this.bossRush ? 1 + 0.3 * Math.floor((this.wave - 1) / 10) : 1;
-      if (this.wave === 1 && !this._metaDone) { this._metaDone = true; try { const mt = JSON.parse(localStorage.getItem('arena_meta') || '{}'); let tot = 0; for (const k of ['dmg', 'spd', 'rate', 'arm']) { const v = Math.min(5, mt[k] | 0); if (v) { this.up[k] += v; tot += v; } } if (tot) this.onFeed('⭐ تطويراتك الدائمة شغالة (+' + tot + ' مستوى)'); } catch (err) { /* ignore */ } }
+      if (this.wave === 1 && !this._metaDone) { this._metaDone = true; try { const mt = JSON.parse(museLS.getItem('arena_meta') || '{}'); let tot = 0; for (const k of ['dmg', 'spd', 'rate', 'arm']) { const v = Math.min(5, mt[k] | 0); if (v) { this.up[k] += v; tot += v; } } if (tot) this.onFeed('⭐ تطويراتك الدائمة شغالة (+' + tot + ' مستوى)'); } catch (err) { /* ignore */ } }
       const MK = Object.keys(MODS);
       this.mod = this.wave >= 2 && !this.bossRush && this.wave % 5 !== 0 && Math.random() < 0.65 ? MK[Math.floor(Math.random() * MK.length)] : '';
       if (this.mod) { this.onFeed('🎲 تعديل الموجة: ' + MODS[this.mod].t); this.modBanner = { text: MODS[this.mod].t, until: performance.now() + 2600 }; }
@@ -1067,7 +1067,7 @@
         }
       }
       if (this.bots.length && this.bots.every((q) => !q.alive)) {
-        if (!this.waveAt) { this.waveAt = nowB + 2500; this.onFeed('🌊 الموجة ' + this.wave + ' خلصت! +٣٠ صحة'); Sfx.kill(); this.ach('wave', this.wave); try { const wk = this.bossRush ? 'bestRush' : 'bestWave', wn = this.wave; this.db.ref('leaderboard/' + this.me.uid + '/' + wk).transaction((c) => ((c || 0) < wn ? wn : undefined)).catch(() => {}); } catch (err) { /* ignore */ } try { const bw = +(localStorage.getItem('arena_bestwave') || 0); if (this.wave > bw) localStorage.setItem('arena_bestwave', String(this.wave)); } catch (err) { /* ignore */ } }
+        if (!this.waveAt) { this.waveAt = nowB + 2500; this.onFeed('🌊 الموجة ' + this.wave + ' خلصت! +٣٠ صحة'); Sfx.kill(); this.ach('wave', this.wave); try { const wk = this.bossRush ? 'bestRush' : 'bestWave', wn = this.wave; this.db.ref('leaderboard/' + this.me.uid + '/' + wk).transaction((c) => ((c || 0) < wn ? wn : undefined)).catch(() => {}); } catch (err) { /* ignore */ } try { const bw = +(museLS.getItem('arena_bestwave') || 0); if (this.wave > bw) museLS.setItem('arena_bestwave', String(this.wave)); } catch (err) { /* ignore */ } }
         else if (nowB >= this.waveAt && !this.upDone) { this.upDone = true; this.pickWait = true; this.showUpgrades(); }
         else if (nowB >= this.waveAt && !this.pickWait) {
           this.wave++; this.waveAt = 0; this.upDone = false;
@@ -1077,7 +1077,7 @@
         }
       }
       let lvl = BOT_LEVELS.normal;
-      try { lvl = BOT_LEVELS[localStorage.getItem('arena_bot_diff')] || BOT_LEVELS.normal; } catch (err) { /* ignore */ }
+      try { lvl = BOT_LEVELS[museLS.getItem('arena_bot_diff')] || BOT_LEVELS.normal; } catch (err) { /* ignore */ }
       for (const bt of this.bots) {
         if (!bt.alive) {
           continue;
@@ -1375,7 +1375,7 @@
       const ub = document.getElementById('btn-ult');
       if (ub) { const u = Math.floor(this.ult || 0); ub.textContent = u >= 100 ? '⚡ جاهز!' : '⚡ ' + u + '٪'; ub.style.opacity = u >= 100 ? '1' : '0.5'; ub.classList.toggle('ult-ready', u >= 100); }
       const sb = document.getElementById('btn-skill');
-      if (sb) { const sc = Math.ceil(((this.skillCd || 0) - performance.now()) / 1000); const ic = { tank: '🛡️', ghost: '👻', bomber: '💥' }[localStorage.getItem('arena_class')] || '⚡'; sb.textContent = sc > 0 ? ic + ' ' + sc : ic; sb.style.opacity = sc > 0 ? '0.45' : '1'; }
+      if (sb) { const sc = Math.ceil(((this.skillCd || 0) - performance.now()) / 1000); const ic = { tank: '🛡️', ghost: '👻', bomber: '💥' }[museLS.getItem('arena_class')] || '⚡'; sb.textContent = sc > 0 ? ic + ' ' + sc : ic; sb.style.opacity = sc > 0 ? '0.45' : '1'; }
       const gb = document.getElementById('btn-gren');
       if (gb) { const gc = Math.ceil((this.grenCd - performance.now()) / 1000); gb.textContent = gc > 0 ? '💣 ' + gc : '💣'; gb.style.opacity = gc > 0 ? '0.45' : '1'; }
       for (let i = this.fx.length - 1; i >= 0; i--) {
@@ -2009,7 +2009,7 @@
   // ============ الأصوات ============
   const Sfx = {
     ctx: null,
-    enabled() { return localStorage.getItem('arena_sound') !== 'off'; },
+    enabled() { return museLS.getItem('arena_sound') !== 'off'; },
     ac() {
       if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } }
       return this.ctx;

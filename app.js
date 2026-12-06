@@ -88,13 +88,13 @@
 
   function loadProfile() {
     try {
-      const p = JSON.parse(localStorage.getItem('arena_profile'));
+      const p = JSON.parse(museLS.getItem('arena_profile'));
       if (p && p.name) return p;
     } catch (e) { }
     return null;
   }
   function saveProfile() {
-    localStorage.setItem('arena_profile', JSON.stringify(profile));
+    museLS.setItem('arena_profile', JSON.stringify(profile));
   }
 
   function setupPresence() {
@@ -119,12 +119,12 @@
   ];
   function renderClassPicker() {
     const el = $('class-picker'); if (!el) return;
-    const cur = localStorage.getItem('arena_class') || 'fighter';
+    const cur = museLS.getItem('arena_class') || 'fighter';
     el.innerHTML = '';
     CLASS_INFO.forEach(([k, ic, nm, ds]) => {
       const b = document.createElement('button'); b.className = 'class-opt' + (k === cur ? ' sel' : '');
       b.innerHTML = '<b>' + ic + '</b>' + nm + '<br><small>' + ds + '</small>';
-      b.onclick = () => { localStorage.setItem('arena_class', k); renderClassPicker(); toast(ic + ' كلاس ' + nm); };
+      b.onclick = () => { museLS.setItem('arena_class', k); renderClassPicker(); toast(ic + ' كلاس ' + nm); };
       el.appendChild(b);
     });
   }
@@ -156,11 +156,11 @@
     $('btn-stats').onclick = showStats;
     window.ARENA_SKINS = { gold: '#ffd32a', green: '#2ed573', purple: '#a55eea', fire: '#ff6b35', rainbow: 'rainbow' };
     const SKIN_LIST = [['gold', '🟡 ذهبي', 0], ['green', '🟢 أخضر', 30], ['purple', '🟣 بنفسجي', 60], ['fire', '🔥 ناري', 100], ['rainbow', '🌈 قوس قزح', 200]];
-    const coinsNow = () => { try { return +localStorage.getItem('arena_coins') || 0; } catch (e) { return 0; } };
-    const ownedSkins = () => { try { return JSON.parse(localStorage.getItem('arena_skins') || '["gold"]'); } catch (e) { return ['gold']; } };
+    const coinsNow = () => { try { return +museLS.getItem('arena_coins') || 0; } catch (e) { return 0; } };
+    const ownedSkins = () => { try { return JSON.parse(museLS.getItem('arena_skins') || '["gold"]'); } catch (e) { return ['gold']; } };
     function updShopBtn() { $('btn-shop').textContent = '🛍️ المتجر (🪙 ' + coinsNow() + ')'; }
     function renderShop() {
-      const own = ownedSkins(); const cur = localStorage.getItem('arena_skin') || 'gold';
+      const own = ownedSkins(); const cur = museLS.getItem('arena_skin') || 'gold';
       $('shop-coins').textContent = '🪙 ' + coinsNow();
       $('shop-list').innerHTML = '';
       SKIN_LIST.forEach(([k, label, price]) => {
@@ -168,8 +168,8 @@
         const col = window.ARENA_SKINS[k] === 'rainbow' ? 'linear-gradient(90deg,red,orange,yellow,green,cyan,blue,violet)' : window.ARENA_SKINS[k];
         row.innerHTML = '<span class="shop-dot" style="background:' + col + '"></span><b>' + label + '</b>';
         const bt = document.createElement('button'); bt.className = 'btn btn-ghost shop-btn';
-        if (own.indexOf(k) >= 0) { bt.textContent = cur === k ? '✅ مستخدم' : 'استخدم'; bt.onclick = () => { localStorage.setItem('arena_skin', k); renderShop(); }; }
-        else { bt.textContent = '🪙 ' + price; bt.onclick = () => { if (coinsNow() < price) { toast('عملاتك مش كفاية'); return; } localStorage.setItem('arena_coins', String(coinsNow() - price)); own.push(k); localStorage.setItem('arena_skins', JSON.stringify(own)); localStorage.setItem('arena_skin', k); updShopBtn(); renderShop(); toast('اشتريت ' + label); }; }
+        if (own.indexOf(k) >= 0) { bt.textContent = cur === k ? '✅ مستخدم' : 'استخدم'; bt.onclick = () => { museLS.setItem('arena_skin', k); renderShop(); }; }
+        else { bt.textContent = '🪙 ' + price; bt.onclick = () => { if (coinsNow() < price) { toast('عملاتك مش كفاية'); return; } museLS.setItem('arena_coins', String(coinsNow() - price)); own.push(k); museLS.setItem('arena_skins', JSON.stringify(own)); museLS.setItem('arena_skin', k); updShopBtn(); renderShop(); toast('اشتريت ' + label); }; }
         row.appendChild(bt); $('shop-list').appendChild(row);
       });
     }
@@ -180,12 +180,12 @@
     ];
     const todayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
     function loadMissions() {
-      let m = null; try { m = JSON.parse(localStorage.getItem('arena_missions')); } catch (e) { m = null; }
+      let m = null; try { m = JSON.parse(museLS.getItem('arena_missions')); } catch (e) { m = null; }
       if (!m || m.date !== todayKey()) {
         let hs = 0; const k = todayKey(); for (let i = 0; i < k.length; i++) hs = (hs * 31 + k.charCodeAt(i)) >>> 0;
         const pool = MPOOL.slice(); const list = [];
         for (let i = 0; i < 3; i++) { const j = hs % pool.length; hs = (hs * 1103515245 + 12345) >>> 0; list.push({ id: pool[j].id, prog: 0, claimed: false }); pool.splice(j, 1); }
-        m = { date: k, list }; localStorage.setItem('arena_missions', JSON.stringify(m));
+        m = { date: k, list }; museLS.setItem('arena_missions', JSON.stringify(m));
       }
       return m;
     }
@@ -193,7 +193,7 @@
       try {
         const m = loadMissions(); let ch = false;
         m.list.forEach((x) => { if (x.id !== type) return; const def = MPOOL.find((q) => q.id === x.id); if (def.max) { if (val > x.prog) { x.prog = val; ch = true; } } else if (x.prog < def.g) { x.prog++; ch = true; } });
-        if (ch) localStorage.setItem('arena_missions', JSON.stringify(m));
+        if (ch) museLS.setItem('arena_missions', JSON.stringify(m));
       } catch (e) { /* ignore */ }
     }
     const wrapAch = () => { if (!window.ArenaAch || window.ArenaAch._w) return !!(window.ArenaAch && window.ArenaAch._w); const _hit = window.ArenaAch.hit.bind(window.ArenaAch); window.ArenaAch.hit = (type, val) => { _hit(type, val); trackMission(type, val); }; window.ArenaAch._w = true; return true; };
@@ -206,7 +206,7 @@
         row.innerHTML = '<div style="flex:1"><b>' + def.t.replace('{n}', def.g) + '</b><div class="m-bar"><i style="width:' + Math.min(100, 100 * x.prog / def.g) + '%"></i></div><small dir="ltr">' + Math.min(x.prog, def.g) + ' / ' + def.g + '</small></div>';
         const bt = document.createElement('button'); bt.className = 'btn btn-ghost shop-btn';
         if (x.claimed) { bt.textContent = '✅ اتسلّمت'; bt.disabled = true; }
-        else if (done) { bt.textContent = '🎁 استلم 🪙' + def.r; bt.onclick = () => { x.claimed = true; localStorage.setItem('arena_missions', JSON.stringify(m)); localStorage.setItem('arena_coins', String(coinsNow() + def.r)); toast('+' + def.r + ' عملة'); updShopBtn(); renderMissions(); }; }
+        else if (done) { bt.textContent = '🎁 استلم 🪙' + def.r; bt.onclick = () => { x.claimed = true; museLS.setItem('arena_missions', JSON.stringify(m)); museLS.setItem('arena_coins', String(coinsNow() + def.r)); toast('+' + def.r + ' عملة'); updShopBtn(); renderMissions(); }; }
         else { bt.textContent = '🪙 ' + def.r; bt.disabled = true; }
         row.appendChild(bt); box.appendChild(row);
       });
@@ -220,7 +220,7 @@
     $('btn-shop').onclick = () => { renderShop(); show('shop'); };
     {
       const META = [['dmg', '🔥', 'ضرر أعلى'], ['spd', '👟', 'سرعة'], ['rate', '⚡', 'تصويب أسرع'], ['arm', '🛡️', 'دروع']];
-      const getM = () => { try { return JSON.parse(localStorage.getItem('arena_meta') || '{}'); } catch (e) { return {}; } };
+      const getM = () => { try { return JSON.parse(museLS.getItem('arena_meta') || '{}'); } catch (e) { return {}; } };
       const mb = document.createElement('button'); mb.id = 'btn-meta'; mb.className = 'btn btn-ghost'; mb.textContent = '⭐ تطويرات دائمة (وضع الموجات)';
       $('btn-shop').parentNode.insertBefore(mb, $('btn-shop').nextSibling);
       mb.onclick = () => {
@@ -233,7 +233,7 @@
             const lv = Math.min(5, m[k] | 0), price = 150 * (lv + 1);
             const b = document.createElement('button'); b.className = 'btn btn-secondary'; b.style.cssText = 'display:block;width:100%;margin:6px 0';
             b.textContent = ic + ' ' + nm + ' — مستوى ' + lv + '/5' + (lv >= 5 ? ' ✅' : ' — 🪙 ' + price);
-            b.onclick = () => { if (lv >= 5) return; if (coinsNow() < price) { toast('عملاتك مش كفاية'); return; } localStorage.setItem('arena_coins', String(coinsNow() - price)); m[k] = lv + 1; localStorage.setItem('arena_meta', JSON.stringify(m)); updShopBtn(); draw(); };
+            b.onclick = () => { if (lv >= 5) return; if (coinsNow() < price) { toast('عملاتك مش كفاية'); return; } museLS.setItem('arena_coins', String(coinsNow() - price)); m[k] = lv + 1; museLS.setItem('arena_meta', JSON.stringify(m)); updShopBtn(); draw(); };
             card.appendChild(b);
           });
           const c = document.createElement('button'); c.className = 'btn btn-primary btn-big'; c.textContent = 'تمام'; c.onclick = () => { ov.style.display = 'none'; }; card.appendChild(c);
@@ -250,11 +250,11 @@
     $('btn-dash').onclick = () => { if (window.ArenaGame && ArenaGame.running) ArenaGame.dash(); };
     const diffNames = { easy: 'سهل', normal: 'عادي', hard: 'صعب' };
     const diffOrder = ['easy', 'normal', 'hard'];
-    const curDiff = () => { try { return localStorage.getItem('arena_bot_diff') || 'normal'; } catch (e) { return 'normal'; } };
+    const curDiff = () => { try { return museLS.getItem('arena_bot_diff') || 'normal'; } catch (e) { return 'normal'; } };
     const paintDiff = () => { $('btn-botdiff').textContent = '🤖 صعوبة البوتات: ' + diffNames[curDiff()]; };
     $('btn-botdiff').onclick = () => {
       const n = diffOrder[(diffOrder.indexOf(curDiff()) + 1) % 3];
-      try { localStorage.setItem('arena_bot_diff', n); } catch (e) { /* ignore */ }
+      try { museLS.setItem('arena_bot_diff', n); } catch (e) { /* ignore */ }
       paintDiff(); toast('صعوبة البوتات: ' + diffNames[n]);
     };
     paintDiff();
@@ -330,13 +330,13 @@
   }
 
   function toggleSound() {
-    const cur = localStorage.getItem('arena_sound') !== 'off';
-    localStorage.setItem('arena_sound', cur ? 'off' : 'on');
+    const cur = museLS.getItem('arena_sound') !== 'off';
+    museLS.setItem('arena_sound', cur ? 'off' : 'on');
     updateSoundBtn();
     toast(cur ? 'الصوت اتقفل 🔇' : 'الصوت اتفتح 🔊');
   }
   function updateSoundBtn() {
-    $('btn-sound').textContent = localStorage.getItem('arena_sound') !== 'off' ? '🔊 الصوت' : '🔇 الصوت';
+    $('btn-sound').textContent = museLS.getItem('arena_sound') !== 'off' ? '🔊 الصوت' : '🔇 الصوت';
   }
 
   function copyText(txt, msg) {
@@ -569,7 +569,7 @@
   // نظام الخبرة والمستويات (محلي)
   const XP_NEED = (l) => 80 + 40 * l; // خبرة المستوى الجاي
   function xpInfo() {
-    let xp = 0; try { xp = +localStorage.getItem('arena_xp') || 0; } catch (e) {}
+    let xp = 0; try { xp = +museLS.getItem('arena_xp') || 0; } catch (e) {}
     let lvl = 1, rem = xp;
     while (rem >= XP_NEED(lvl)) { rem -= XP_NEED(lvl); lvl++; }
     return { xp, lvl, rem, need: XP_NEED(lvl) };
@@ -583,11 +583,11 @@
   }
   function awardXp(gain) {
     const before = xpInfo();
-    try { localStorage.setItem('arena_xp', String(before.xp + gain)); } catch (e) {}
+    try { museLS.setItem('arena_xp', String(before.xp + gain)); } catch (e) {}
     const after = xpInfo();
     let coins = 0;
     for (let l = before.lvl; l < after.lvl; l++) coins += 20 * l;
-    if (coins) { try { localStorage.setItem('arena_coins', String((+localStorage.getItem('arena_coins') || 0) + coins)); } catch (e) {} }
+    if (coins) { try { museLS.setItem('arena_coins', String((+museLS.getItem('arena_coins') || 0) + coins)); } catch (e) {} }
     renderLevel();
     return { before, after, coins };
   }
@@ -637,7 +637,7 @@
 
   // ============ اللعب ============
   function maybeTutorial() {
-    let done = false; try { done = localStorage.getItem('arena_tut') === '1'; } catch (e) {}
+    let done = false; try { done = museLS.getItem('arena_tut') === '1'; } catch (e) {}
     const box = $('tutorial'); if (done || !box) return;
     const touch = 'ontouchstart' in window;
     $('tut-list').innerHTML = (touch
@@ -645,7 +645,7 @@
       : ['⌨️ WASD أو الأسهم: حركة', '🖱️ الماوس: صوّب، كليك: اضرب', 'Space: داش 💨 | G: قنبلة 💣 | Q: القدرة الخاصة ⚡']
     ).concat(['🎁 اجمع العلب: صحة، درع، أسلحة', '🌊 لو لوحدك: موجات بوتات وزعيم كل ٥ موجات وترقيات بينهم']).map((t) => '<li>' + t + '</li>').join('');
     box.classList.remove('hidden');
-    const close = () => { box.classList.add('hidden'); try { localStorage.setItem('arena_tut', '1'); } catch (e) {} };
+    const close = () => { box.classList.add('hidden'); try { museLS.setItem('arena_tut', '1'); } catch (e) {} };
     $('btn-tut-ok').onclick = close;
     setTimeout(close, 25000);
   }
@@ -888,8 +888,8 @@
     ['dash10', '💨 عدّاء (١٠ داشات)'], ['zone30', '🏁 سيد المنطقة (٣٠ نقطة)'], ['win1', '🏆 أول فوز'], ['pickup5', '🎁 جامع القدرات (٥)'], ['gren3', '💣 قنّاص (٣ قنابل)'], ['wave3', '🌊 صامد (الموجة ٣)'],
   ];
   window.ArenaAch = {
-    load() { try { return JSON.parse(localStorage.getItem('arena_ach') || '{}'); } catch (e) { return {}; } },
-    save(d) { try { localStorage.setItem('arena_ach', JSON.stringify(d)); } catch (e) { /* ignore */ } },
+    load() { try { return JSON.parse(museLS.getItem('arena_ach') || '{}'); } catch (e) { return {}; } },
+    save(d) { try { museLS.setItem('arena_ach', JSON.stringify(d)); } catch (e) { /* ignore */ } },
     unlock(d, id) {
       d.unlocked = d.unlocked || {};
       if (d.unlocked[id]) return;
@@ -938,7 +938,7 @@
           <div><span>🎯</span><b>${kd.toFixed(2)}</b><small>نسبة ق/م</small></div>
           <div><span>⭐</span><b>${num(me.points)}</b><small>نقاط</small></div>
           <div><span>🏅</span><b>${i >= 0 ? '#' + (i + 1) : '-'}</b><small>ترتيبك من ${rows.length}</small></div>
-          <div><span>🌊</span><b>${num((function () { try { return localStorage.getItem('arena_bestwave') || 0; } catch (e) { return 0; } })())}</b><small>أفضل موجة</small></div>
+          <div><span>🌊</span><b>${num((function () { try { return museLS.getItem('arena_bestwave') || 0; } catch (e) { return 0; } })())}</b><small>أفضل موجة</small></div>
         </div>` + (i < 0 ? '<p class="subtitle">العب جولة مع لاعب تاني عشان تظهر في الترتيب</p>' : '');
     }, () => { c.innerHTML = '<p class="subtitle">مقدرتش أجيب البيانات</p>'; });
     }).catch(() => { c.innerHTML = '<p class="subtitle">مقدرتش أجيب البيانات</p>'; });
@@ -1046,10 +1046,10 @@
   // نافذة "الجديد" مرة واحدة بعد التحديث
   setTimeout(() => {
     try {
-      if (localStorage.getItem('arena_wn') === 'r79') return;
+      if (museLS.getItem('arena_wn') === 'r79') return;
       const w = $('whatsnew'); if (!w || !$('screen-home').classList.contains('active')) return;
       w.classList.remove('hidden');
-      $('btn-wn-ok').onclick = () => { w.classList.add('hidden'); localStorage.setItem('arena_wn', 'r79'); };
+      $('btn-wn-ok').onclick = () => { w.classList.add('hidden'); museLS.setItem('arena_wn', 'r79'); };
     } catch (e) { /* ignore */ }
   }, 3500);
 })();
