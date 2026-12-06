@@ -504,8 +504,8 @@
       const row = document.createElement('div');
       row.className = 'lobby-player' + (p.u === uid ? ' me' : '');
       const hostTag = i === 0 ? ' <span class="p-host">👑 الهوست</span>' : '';
-      row.innerHTML = `<span class="p-avatar">${p.avatar || '🦊'}</span>
-        <span class="p-name">${esc(p.name)}${hostTag}</span>
+      row.innerHTML = `<span class="p-avatar">${esc(p.avatar || '🦊')}</span>
+        <span class="p-name">${esc(p.name || 'لاعب')}${hostTag}</span>
         <span class="p-status ${p.ready ? 'ready' : 'notready'}">${p.ready ? '✅ جاهز' : 'مستني…'}</span>`;
       box.appendChild(row);
       if (p.u === uid) { meReady = !!p.ready; myJoinedAt = p.joinedAt || 0; }
@@ -597,8 +597,10 @@
   }
 
   function esc(s) {
-    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
+  // أرقام جاية من قاعدة البيانات تُحوَّل لأرقام قبل ما تدخل innerHTML (منع حقن HTML عبر حقول رقمية)
+  function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
 
   // ============ اللعب ============
   function maybeTutorial() {
@@ -694,9 +696,9 @@
       const d = document.createElement('div');
       d.className = 'result-row' + (i === 0 ? ' winner' : '');
       d.innerHTML = `<span class="r-rank">${medals[i] || (i + 1)}</span>
-        <span>${r.avatar || '🦊'}</span>
-        <span class="r-name">${ArenaGame.mode === 'team' ? (ArenaGame.teamOf(r.uid) === 0 ? '🔴 ' : ArenaGame.teamOf(r.uid) === 1 ? '🔵 ' : '') : ''}${esc(r.name)}${r.uid === uid ? ' (انت)' : ''}</span>
-        <span class="r-score">${ArenaGame.mode === 'flag' ? '🚩 ' + (r.zpts || 0) + ' | ' : ''}${ArenaGame.mode === 'infect' ? '🧟 ' + (r.zpts || 0) + ' | ' : ''}${ArenaGame.mode === 'bomb' ? '💣 ' + (r.zpts || 0) + ' | ' : ''}${ArenaGame.mode === 'gems' ? '💎 ' + (r.zpts || 0) + ' | ' : ''}${ArenaGame.mode === 'zone' ? '🎯 ' + (r.zpts || 0) + ' | ' : ''}☠️ ${r.kills} | 💀 ${r.deaths}</span>`;
+        <span>${esc(r.avatar || '🦊')}</span>
+        <span class="r-name">${ArenaGame.mode === 'team' ? (ArenaGame.teamOf(r.uid) === 0 ? '🔴 ' : ArenaGame.teamOf(r.uid) === 1 ? '🔵 ' : '') : ''}${esc(r.name || 'لاعب')}${r.uid === uid ? ' (انت)' : ''}</span>
+        <span class="r-score">${ArenaGame.mode === 'flag' ? '🚩 ' + num(r.zpts) + ' | ' : ''}${ArenaGame.mode === 'infect' ? '🧟 ' + num(r.zpts) + ' | ' : ''}${ArenaGame.mode === 'bomb' ? '💣 ' + num(r.zpts) + ' | ' : ''}${ArenaGame.mode === 'gems' ? '💎 ' + num(r.zpts) + ' | ' : ''}${ArenaGame.mode === 'zone' ? '🎯 ' + num(r.zpts) + ' | ' : ''}☠️ ${num(r.kills)} | 💀 ${num(r.deaths)}</span>`;
       list.appendChild(d);
     });
     (function () {
@@ -730,7 +732,7 @@
         '<div><b>' + (rs.gren || 0) + '</b><small>قنابل</small></div>' +
         '<div><b>' + (rs.dash || 0) + '</b><small>داش</small></div>' +
         '<div><b>' + (rs.pick || 0) + '</b><small>قدرات</small></div>' +
-        '<div><b>' + (me.kills || 0) + '</b><small>قتلات</small></div></div>' +
+        '<div><b>' + num(me.kills) + '</b><small>قتلات</small></div></div>' +
         (badges.length ? '<div class="aw-badges">' + badges.map((b) => '<span>' + b + '</span>').join('') + '</div>' : '<p class="subtitle">اشتغل أكتر عشان تاخد أوسمة</p>');
     })();
     show('results');
@@ -827,10 +829,10 @@
         else if (r.players > 0) { stateTxt = '⏳ في الانتظار'; stateCls = 'st-lobby'; }
         else { stateTxt = 'فاضية'; stateCls = 'st-free'; }
         const full = r.players >= MAX_PLAYERS;
-        d.innerHTML = `<span class="room-code">${r.code}</span>
-          <span class="room-players">👥 ${r.players}/${MAX_PLAYERS}</span>
+        d.innerHTML = `<span class="room-code">${esc(r.code)}</span>
+          <span class="room-players">👥 ${num(r.players)}/${MAX_PLAYERS}</span>
           <span class="room-state ${stateCls}">${stateTxt}</span>
-          <button class="btn-mini room-join" data-code="${r.code}" ${full ? 'disabled' : ''}>${full ? 'مليانة' : 'انضم ⚡'}</button>`;
+          <button class="btn-mini room-join" data-code="${esc(r.code)}" ${full ? 'disabled' : ''}>${full ? 'مليانة' : 'انضم ⚡'}</button>`;
         list.appendChild(d);
       });
       list.querySelectorAll('.room-join').forEach((b) => {
@@ -893,15 +895,15 @@
       const i = rows.findIndex((r) => r.uid === uid);
       const me = i >= 0 ? rows[i] : { wins: 0, kills: 0, deaths: 0, points: 0 };
       const kd = (me.kills || 0) / Math.max(1, me.deaths || 0);
-      c.innerHTML = `<div class="stats-head"><span class="stats-av">${profile.avatar || '🦊'}</span><b>${esc(profile.name)}</b></div>
+      c.innerHTML = `<div class="stats-head"><span class="stats-av">${esc(profile.avatar || '🦊')}</span><b>${esc(profile.name)}</b></div>
         <div class="stats-grid">
-          <div><span>🏆</span><b>${me.wins || 0}</b><small>انتصارات</small></div>
-          <div><span>☠️</span><b>${me.kills || 0}</b><small>قتلات</small></div>
-          <div><span>💀</span><b>${me.deaths || 0}</b><small>مرات الموت</small></div>
+          <div><span>🏆</span><b>${num(me.wins)}</b><small>انتصارات</small></div>
+          <div><span>☠️</span><b>${num(me.kills)}</b><small>قتلات</small></div>
+          <div><span>💀</span><b>${num(me.deaths)}</b><small>مرات الموت</small></div>
           <div><span>🎯</span><b>${kd.toFixed(2)}</b><small>نسبة ق/م</small></div>
-          <div><span>⭐</span><b>${me.points}</b><small>نقاط</small></div>
+          <div><span>⭐</span><b>${num(me.points)}</b><small>نقاط</small></div>
           <div><span>🏅</span><b>${i >= 0 ? '#' + (i + 1) : '-'}</b><small>ترتيبك من ${rows.length}</small></div>
-          <div><span>🌊</span><b>${(function () { try { return localStorage.getItem('arena_bestwave') || 0; } catch (e) { return 0; } })()}</b><small>أفضل موجة</small></div>
+          <div><span>🌊</span><b>${num((function () { try { return localStorage.getItem('arena_bestwave') || 0; } catch (e) { return 0; } })())}</b><small>أفضل موجة</small></div>
         </div>` + (i < 0 ? '<p class="subtitle">العب جولة مع لاعب تاني عشان تظهر في الترتيب</p>' : '');
     }, () => { c.innerHTML = '<p class="subtitle">مقدرتش أجيب البيانات</p>'; });
   }
@@ -931,12 +933,12 @@
         return;
       }
       top.forEach((r, i) => {
-        const val = mode === 'bestWave' ? '🌊 ' + (r.bestWave || 0) : mode === 'bestRush' ? '👑 ' + (r.bestRush || 0) : mode === 'wins' ? '🏆 ' + (r.wins || 0) : mode === 'kills' ? '☠️ ' + (r.kills || 0) : '⭐ ' + r.points;
+        const val = mode === 'bestWave' ? '🌊 ' + num(r.bestWave) : mode === 'bestRush' ? '👑 ' + num(r.bestRush) : mode === 'wins' ? '🏆 ' + num(r.wins) : mode === 'kills' ? '☠️ ' + num(r.kills) : '⭐ ' + num(r.points);
         const d = document.createElement('div');
         d.className = 'lb-row' + (i < 3 ? ' top' : '');
         d.innerHTML = `<span class="lb-rank">#${i + 1}</span>
-          <span>${r.avatar || '🦊'}</span>
-          <span class="lb-name">${esc(r.name || 'لاعب')}${r.uid === uid ? ' (انت)' : ''}<small class="lb-sub">🏆${r.wins || 0} ☠️${r.kills || 0} 💀${r.deaths || 0}</small></span>
+          <span>${esc(r.avatar || '🦊')}</span>
+          <span class="lb-name">${esc(r.name || 'لاعب')}${r.uid === uid ? ' (انت)' : ''}<small class="lb-sub">🏆${num(r.wins)} ☠️${num(r.kills)} 💀${num(r.deaths)}</small></span>
           <span class="lb-val">${val}</span>`;
         list.appendChild(d);
       });
@@ -963,15 +965,16 @@
         const f = fr[fid];
         const d = document.createElement('div');
         d.className = 'friend-row';
-        d.innerHTML = `<span class="f-status" data-fid="${fid}"></span>
-          <span>${f.avatar || '🦊'}</span>
+        d.innerHTML = `<span class="f-status" data-fid="${esc(fid)}"></span>
+          <span>${esc(f.avatar || '🦊')}</span>
           <span class="f-name">${esc(f.name || 'صديق')}</span>
-          <span class="lb-val f-online-text" data-fid="${fid}"></span>`;
+          <span class="lb-val f-online-text" data-fid="${esc(fid)}"></span>`;
         list.appendChild(d);
         db.ref('presence/' + fid).on('value', (ps) => {
           const on = ps.val() && ps.val().online;
-          const dot = list.querySelector(`.f-status[data-fid="${fid}"]`);
-          const txt = list.querySelector(`.f-online-text[data-fid="${fid}"]`);
+          // مقارنة dataset بدل بناء selector من قيمة خارجية (منع كسر الـselector)
+          const dot = Array.from(list.querySelectorAll('.f-status')).find((el) => el.dataset.fid === fid);
+          const txt = Array.from(list.querySelectorAll('.f-online-text')).find((el) => el.dataset.fid === fid);
           if (dot) dot.classList.toggle('online', !!on);
           if (txt) txt.textContent = on ? '🟢 متصل' : '';
         });
