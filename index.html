@@ -248,6 +248,10 @@ return{
  key:function(i){var ks=keys();return i<ks.length?ks[i]:null;},
  get length(){return keys().length;}
 };})();
+/* muse-fix SIM-FIX-5: drop corrupt firebase:* values before the Firebase SDK
+   JSON.parses them at init — garbage firebase:host:... threw an uncaught
+   SyntaxError inside firebase-database-compat.js and collapsed the render. */
+try{for(var __fi=localStorage.length-1;__fi>=0;__fi--){var __fk=localStorage.key(__fi);if(__fk&&__fk.indexOf('firebase:')===0){try{JSON.parse(localStorage.getItem(__fk));}catch(__fe){try{localStorage.removeItem(__fk);}catch(__fe2){}}}}}catch(__e){}
 </script>
 <script src="game.js?v=90"></script>
 <script src="app.js?v=41"></script>

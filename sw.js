@@ -1,6 +1,6 @@
 // مسودة service worker محلية — دورة تطوير ثانية في حلقة 2026-11-30_0359 (مشتقة من قائمة ملفات المصدر الحقيقي، لم تُختبر بالتشغيل)
 // المشروع: arena-online | الكاش: arena-online-v2 | CORE من لقطة المصدر الحقيقي (sources/arena-online/) فقط
-const CACHE = 'arena-online-v5';
+const CACHE = 'arena-online-v6';
 const CORE = ['./', './index.html', './README.md', './app.js', './firebase-config.js', './game.js', './style.css'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE))); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
