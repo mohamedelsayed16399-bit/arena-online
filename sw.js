@@ -1,6 +1,6 @@
 // مسودة service worker محلية — دورة تطوير ثانية في حلقة 2026-11-30_0359 (مشتقة من قائمة ملفات المصدر الحقيقي، لم تُختبر بالتشغيل)
 // المشروع: arena-online | الكاش: arena-online-v2 | CORE من لقطة المصدر الحقيقي (sources/arena-online/) فقط
-const CACHE = 'arena-online-classic-v8';
+const CACHE = 'arena-online-classic-v9';
 const PREFIX = 'arena-online-classic-';
 const LEGACY = ['arena-online-v6'];
 function isOwnCache(k) { return (k.startsWith(PREFIX) || LEGACY.indexOf(k) !== -1) && k !== CACHE; }
